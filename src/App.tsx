@@ -1117,6 +1117,21 @@ export default function App() {
     });
   };
 
+  const FRIED_RICE_OPTION_META: Record<'veg' | 'egg' | 'chicken' | 'egg_chicken', { label: string; shortLabel: string; extra: number }> = {
+    veg: { label: '🥦 Veg', shortLabel: 'Veg', extra: 0 },
+    egg: { label: '🥚 With Egg', shortLabel: 'With Egg', extra: 20 },
+    chicken: { label: '🍗 With Chicken', shortLabel: 'With Chicken', extra: 50 },
+    egg_chicken: { label: '🥚🍗 Egg & Chicken', shortLabel: 'Egg+Chicken', extra: 65 }
+  };
+
+  const getCartItemUnitPrice = (item: CartItem): number => {
+    const friedRiceExtra = item.name.toLowerCase().includes('fried rice')
+      ? FRIED_RICE_OPTION_META[item.friedRiceOption || 'veg'].extra
+      : 0;
+    const addonPrice = (item.withEgg ? 15 : 0) + (item.withRaita ? 15 : 0) + friedRiceExtra;
+    return item.price + addonPrice;
+  };
+
   const updateCartItemFriedRiceOption = (cartKey: string, option: 'veg' | 'egg' | 'chicken' | 'egg_chicken') => {
     setCart(prev => {
       const updated = { ...prev };
@@ -1255,8 +1270,7 @@ export default function App() {
   // Cart helper quantities
   const totalCartCount = Object.values(cart).reduce((sum, item) => sum + item.qty, 0);
   const totalCartPrice = Object.values(cart).reduce((sum, item) => {
-    const addonPrice = (item.withEgg ? 15 : 0) + (item.withRaita ? 15 : 0);
-    return sum + ((item.price + addonPrice) * item.qty);
+    return sum + (getCartItemUnitPrice(item) * item.qty);
   }, 0);
 
   // WhatsApp Order Helper
@@ -1271,8 +1285,7 @@ export default function App() {
 
     let messageText = "Hello Rumana's Kitchen! 🍽️\nI would like to place a custom homemade order:\n\n";
     Object.values(cart).forEach(item => {
-      const addonPrice = (item.withEgg ? 15 : 0) + (item.withRaita ? 15 : 0);
-      const unitPrice = item.price + addonPrice;
+      const unitPrice = getCartItemUnitPrice(item);
       const itemTotal = unitPrice * item.qty;
       let details: string[] = [];
       if (item.hasSizes && item.size) {
@@ -1292,9 +1305,9 @@ export default function App() {
       }
       if (item.name.toLowerCase().includes('fried rice')) {
         const frOpt = item.friedRiceOption || 'veg';
-        if (frOpt === 'egg') details.push('With Egg 🥚');
-        else if (frOpt === 'chicken') details.push('With Chicken 🍗');
-        else if (frOpt === 'egg_chicken') details.push('With Egg & Chicken 🥚🍗');
+        if (frOpt === 'egg') details.push('With Egg 🥚 (+₹20)');
+        else if (frOpt === 'chicken') details.push('With Chicken 🍗 (+₹50)');
+        else if (frOpt === 'egg_chicken') details.push('With Egg & Chicken 🥚🍗 (+₹65)');
         else details.push('Veg 🥦');
       }
       const detailsStr = details.length > 0 ? ` (${details.join(', ')})` : '';
@@ -1565,7 +1578,7 @@ export default function App() {
 
         {item.name.toLowerCase().includes('fried rice') && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: '#b71c1c', fontWeight: 700, margin: '4px 0', background: '#ffebee', border: '1px solid #ffcdd2', padding: '3px 8px', borderRadius: '12px', width: 'fit-content' }}>
-            <span>🥚🍗</span><span>Non-Veg Options: With Egg / With Chicken</span>
+            <span>🥚🍗</span><span>Veg ₹{item.price} • Egg ₹{item.price + 20} • Chicken ₹{item.price + 50}</span>
           </div>
         )}
 
@@ -1577,7 +1590,11 @@ export default function App() {
 
         <div className="card-footer">
           <div className="card-price">
-            {item.hasSizes && item.prices ? `₹${item.prices.half} - ₹${item.prices.full}` : `₹${item.price}`}
+            {item.hasSizes && item.prices
+              ? `₹${item.prices.half} - ₹${item.prices.full}`
+              : item.name.toLowerCase().includes('fried rice')
+                ? `₹${item.price} - ₹${item.price + 65}`
+                : `₹${item.price}`}
           </div>
           {item.available && (
             item.hasSizes && item.prices ? (
@@ -2091,7 +2108,7 @@ export default function App() {
                           🫓 Min. 2 parathas required per order
                         </span>
                       )}
-                      <span className="cart-item-price">₹{item.price} each</span>
+                      <span className="cart-item-price">₹{getCartItemUnitPrice(item)} each</span>
                       
                       {item.hasSizes && item.prices && (
                         <div style={{ display: 'flex', gap: '4px', marginTop: '6px' }}>
@@ -2205,18 +2222,15 @@ export default function App() {
                             🍚 Fried Rice Option:
                           </span>
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
-                            {([
-                              { id: 'veg', label: '🥦 Veg' },
-                              { id: 'egg', label: '🥚 With Egg' },
-                              { id: 'chicken', label: '🍗 With Chicken' },
-                              { id: 'egg_chicken', label: '🥚🍗 Egg & Chicken' }
-                            ] as const).map(opt => {
+                            {(['veg', 'egg', 'chicken', 'egg_chicken'] as const).map(optId => {
+                              const opt = FRIED_RICE_OPTION_META[optId];
                               const currentOpt = item.friedRiceOption || 'veg';
-                              const isActive = currentOpt === opt.id;
+                              const isActive = currentOpt === optId;
+                              const optTotal = item.price + opt.extra;
                               return (
                                 <button
-                                  key={opt.id}
-                                  onClick={() => updateCartItemFriedRiceOption(cartKey, opt.id)}
+                                  key={optId}
+                                  onClick={() => updateCartItemFriedRiceOption(cartKey, optId)}
                                   style={{
                                     border: isActive ? '1px solid var(--primary)' : '1px solid rgba(158, 42, 43, 0.18)',
                                     background: isActive ? 'var(--primary)' : 'transparent',
@@ -2228,7 +2242,7 @@ export default function App() {
                                     cursor: 'pointer'
                                   }}
                                 >
-                                  {opt.label}
+                                  {opt.label} (₹{optTotal})
                                 </button>
                               );
                             })}
@@ -2322,17 +2336,13 @@ export default function App() {
                         </div>
                         <div className="smart-receipt-items">
                           {Object.entries(cart).map(([cartKey, item]) => {
-                            const addonPrice = (item.withEgg ? 15 : 0) + (item.withRaita ? 15 : 0);
-                            const unitPrice = item.price + addonPrice;
+                            const unitPrice = getCartItemUnitPrice(item);
                             const itemTotal = unitPrice * item.qty;
                             let addons: string[] = [];
                             if (item.withEgg) addons.push('Egg');
                             if (item.withRaita) addons.push('Raita');
                             if (item.name.toLowerCase().includes('fried rice')) {
-                              if (item.friedRiceOption === 'egg') addons.push('With Egg');
-                              else if (item.friedRiceOption === 'chicken') addons.push('With Chicken');
-                              else if (item.friedRiceOption === 'egg_chicken') addons.push('Egg+Chicken');
-                              else addons.push('Veg');
+                              addons.push(FRIED_RICE_OPTION_META[item.friedRiceOption || 'veg'].shortLabel);
                             }
                             const addonText = addons.length > 0 ? ` [${addons.join('+')}]` : '';
                             const sizeText = item.size ? ` (${item.size === 'half' ? 'Half' : 'Full'})` : '';
@@ -2513,6 +2523,13 @@ export default function App() {
                       </div>
                     )}
 
+                    {dishInfoModalItem.name.toLowerCase().includes('fried rice') && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#b71c1c', fontWeight: 700, margin: '8px 0', background: '#ffebee', border: '1px solid #ffcdd2', padding: '6px 12px', borderRadius: '8px' }}>
+                        <span>🥚🍗</span>
+                        <span>Options: Veg ₹{dishInfoModalItem.price} • With Egg ₹{dishInfoModalItem.price + 20} • With Chicken ₹{dishInfoModalItem.price + 50} • Egg & Chicken ₹{dishInfoModalItem.price + 65}</span>
+                      </div>
+                    )}
+
                     <div style={{ marginTop: '14px' }}>
                       {dishInfoModalItem.available ? (
                         dishInfoModalItem.hasSizes && dishInfoModalItem.prices ? (
@@ -2590,6 +2607,47 @@ export default function App() {
                       Total Bill Amount: ₹{totalCartPrice} ({totalCartCount} {totalCartCount === 1 ? 'item' : 'items'})
                     </span>
                   </div>
+
+                  {/* Quick Fried Rice Option Selector in Checkout Modal if Fried Rice is in Cart */}
+                  {Object.entries(cart).some(([, item]) => item.name.toLowerCase().includes('fried rice')) && (
+                    <div style={{ background: '#fff8f6', border: '1.5px solid rgba(158, 42, 43, 0.2)', borderRadius: '12px', padding: '12px', marginBottom: '14px' }}>
+                      {Object.entries(cart)
+                        .filter(([, item]) => item.name.toLowerCase().includes('fried rice'))
+                        .map(([cartKey, item]) => (
+                          <div key={cartKey}>
+                            <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--primary)', marginBottom: '6px' }}>
+                              🍚 Customize {item.name} (₹{getCartItemUnitPrice(item)} x {item.qty}):
+                            </div>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+                              {(['veg', 'egg', 'chicken', 'egg_chicken'] as const).map(optId => {
+                                const opt = FRIED_RICE_OPTION_META[optId];
+                                const isActive = (item.friedRiceOption || 'veg') === optId;
+                                const optPrice = item.price + opt.extra;
+                                return (
+                                  <button
+                                    key={optId}
+                                    type="button"
+                                    onClick={() => updateCartItemFriedRiceOption(cartKey, optId)}
+                                    style={{
+                                      border: isActive ? '1px solid var(--primary)' : '1px solid rgba(158, 42, 43, 0.22)',
+                                      background: isActive ? 'var(--primary)' : 'white',
+                                      color: isActive ? 'white' : 'var(--text)',
+                                      fontSize: '11px',
+                                      fontWeight: 700,
+                                      padding: '4px 9px',
+                                      borderRadius: '12px',
+                                      cursor: 'pointer'
+                                    }}
+                                  >
+                                    {opt.label} (₹{optPrice})
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  )}
 
                   {/* STEP 1: ONLY CASH NOTICE */}
                   <div style={{ background: 'rgba(46, 125, 50, 0.06)', border: '1.5px solid rgba(46, 125, 50, 0.25)', borderRadius: '12px', padding: '14px', marginBottom: '16px', textAlign: 'center' }}>
