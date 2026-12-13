@@ -1119,9 +1119,9 @@ export default function App() {
 
   const FRIED_RICE_OPTION_META: Record<'veg' | 'egg' | 'chicken' | 'egg_chicken', { label: string; shortLabel: string; extra: number }> = {
     veg: { label: '🥦 Veg', shortLabel: 'Veg', extra: 0 },
-    egg: { label: '🥚 With Egg', shortLabel: 'With Egg', extra: 20 },
-    chicken: { label: '🍗 With Chicken', shortLabel: 'With Chicken', extra: 50 },
-    egg_chicken: { label: '🥚🍗 Egg & Chicken', shortLabel: 'Egg+Chicken', extra: 65 }
+    egg: { label: '🥚 With Egg', shortLabel: 'With Egg', extra: 30 },
+    chicken: { label: '🍗 With Chicken', shortLabel: 'With Chicken', extra: 60 },
+    egg_chicken: { label: '🥚🍗 Egg & Chicken', shortLabel: 'Egg+Chicken', extra: 80 }
   };
 
   const getCartItemUnitPrice = (item: CartItem): number => {
@@ -1305,9 +1305,10 @@ export default function App() {
       }
       if (item.name.toLowerCase().includes('fried rice')) {
         const frOpt = item.friedRiceOption || 'veg';
-        if (frOpt === 'egg') details.push('With Egg 🥚 (+₹20)');
-        else if (frOpt === 'chicken') details.push('With Chicken 🍗 (+₹50)');
-        else if (frOpt === 'egg_chicken') details.push('With Egg & Chicken 🥚🍗 (+₹65)');
+        const frMeta = FRIED_RICE_OPTION_META[frOpt];
+        if (frOpt === 'egg') details.push(`With Egg 🥚 (+₹${frMeta.extra})`);
+        else if (frOpt === 'chicken') details.push(`With Chicken 🍗 (+₹${frMeta.extra})`);
+        else if (frOpt === 'egg_chicken') details.push(`With Egg & Chicken 🥚🍗 (+₹${frMeta.extra})`);
         else details.push('Veg 🥦');
       }
       const detailsStr = details.length > 0 ? ` (${details.join(', ')})` : '';
@@ -1578,7 +1579,7 @@ export default function App() {
 
         {item.name.toLowerCase().includes('fried rice') && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: '#b71c1c', fontWeight: 700, margin: '4px 0', background: '#ffebee', border: '1px solid #ffcdd2', padding: '3px 8px', borderRadius: '12px', width: 'fit-content' }}>
-            <span>🥚🍗</span><span>Veg ₹{item.price} • Egg ₹{item.price + 20} • Chicken ₹{item.price + 50}</span>
+            <span>🥚🍗</span><span>Veg ₹{item.price} • Egg ₹{item.price + FRIED_RICE_OPTION_META.egg.extra} • Chicken ₹{item.price + FRIED_RICE_OPTION_META.chicken.extra} • Egg & Chicken ₹{item.price + FRIED_RICE_OPTION_META.egg_chicken.extra}</span>
           </div>
         )}
 
@@ -1593,7 +1594,7 @@ export default function App() {
             {item.hasSizes && item.prices
               ? `₹${item.prices.half} - ₹${item.prices.full}`
               : item.name.toLowerCase().includes('fried rice')
-                ? `₹${item.price} - ₹${item.price + 65}`
+                ? `₹${item.price} - ₹${item.price + FRIED_RICE_OPTION_META.egg_chicken.extra}`
                 : `₹${item.price}`}
           </div>
           {item.available && (
@@ -2526,7 +2527,7 @@ export default function App() {
                     {dishInfoModalItem.name.toLowerCase().includes('fried rice') && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#b71c1c', fontWeight: 700, margin: '8px 0', background: '#ffebee', border: '1px solid #ffcdd2', padding: '6px 12px', borderRadius: '8px' }}>
                         <span>🥚🍗</span>
-                        <span>Options: Veg ₹{dishInfoModalItem.price} • With Egg ₹{dishInfoModalItem.price + 20} • With Chicken ₹{dishInfoModalItem.price + 50} • Egg & Chicken ₹{dishInfoModalItem.price + 65}</span>
+                        <span>Options: Veg ₹{dishInfoModalItem.price} • With Egg ₹{dishInfoModalItem.price + FRIED_RICE_OPTION_META.egg.extra} • With Chicken ₹{dishInfoModalItem.price + FRIED_RICE_OPTION_META.chicken.extra} • Egg & Chicken ₹{dishInfoModalItem.price + FRIED_RICE_OPTION_META.egg_chicken.extra}</span>
                       </div>
                     )}
 
